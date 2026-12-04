@@ -2,8 +2,8 @@
   "物理学習記録｜1分野": {
     "scope": "markdown",
     "prefix": [
-      "physicslog",
-      "mathlog"
+      "mathlog",
+      "physicslog"
     ],
     "body": [
       "---",
@@ -12,13 +12,13 @@
       "",
       "$0"
     ],
-    "description": "全写真を同じCOREに登録"
+    "description": "mathlogで呼び出す共通形式。全写真を同じCOREに登録"
   },
   "物理学習記録｜複数分野": {
     "scope": "markdown",
     "prefix": [
-      "physicslog",
-      "mathlog"
+      "mathlog",
+      "physicslog"
     ],
     "body": [
       "---",
@@ -31,7 +31,7 @@
       "",
       "$0"
     ],
-    "description": "単元ごとに写真番号を指定"
+    "description": "mathlogで呼び出す共通形式。単元ごとに写真番号を指定"
   },
   "カテゴリ選択": {
     "scope": "markdown",

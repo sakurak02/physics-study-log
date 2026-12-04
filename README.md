@@ -8,13 +8,50 @@
 
 1. このリポジトリをVS Codeで開き、日付フォルダ（例：`logs/2026/12/04/`）を作ります。
 2. 写真をWebPにして `20261204-1.webp`、`20261204-2.webp` のように保存します。1枚目が一覧の代表画像です。
-3. 同じフォルダに `20261204.md` を作ります。空のMarkdownで `physicslog`（数学と同じ `mathlog` も可）と入力し、1分野または複数分野のスニペットを選びます。候補が出なければ `Control + Space` を押します。
-4. `category: 未分類` の行を選択し、数学で利用中の `⌘ + Option + C` でCOREを選びます。ショートカットは既存のユーザー設定の「カテゴリ選択」をそのまま利用します。候補が出ない環境では `physicscategory` を補完するか、「スニペットの挿入」から「カテゴリ選択」を選べます。
+3. 同じフォルダに `20261204.md` を作ります。空のMarkdownで、数学と同じ **`mathlog`** と入力します。`Control + Space` で候補を開き、矢印キーで「物理学習記録｜1分野」または「物理学習記録｜複数分野」を選んでEnterを押します。従来の `physicslog` も引き続き使えます。
+4. **`category: 未分類` の部分**を選択し、数学と同じ **`⌘ + Option + C`** でカテゴリー候補を開きます。矢印キーで選んでEnterを押します。複数分野の記録では、行頭の空白と `- ` は選択に含めません。
 5. 本文に一言書きます。任意項目は省略できます。本文が空でも公開できます。
 6. GitHub Desktopで `physics-study-log` を選び、写真とMarkdownを含めてCommitします。`main` に反映してPushすると、既存のGitHub Actionsがビルド・テスト・GitHub Pages公開を行います。
 7. GitHubのActions「Deploy GitHub Pages」の成功と、[物理学習記録](https://sakurak02.github.io/physics-study-log/)を確認します。
 
 HTML・一覧・アーカイブの編集や、数学サイト・some cloudsの更新は不要です。
+
+## 数学・物理で共通のキー操作（Mac）
+
+| 操作 | 数学学習記録 | 物理学習記録 |
+| --- | --- | --- |
+| Markdownテンプレートを呼ぶ | `mathlog` → `Control + Space` | `mathlog` → `Control + Space` |
+| テンプレートを選ぶ | 矢印キー → Enter | 矢印キー → Enter |
+| カテゴリー候補を呼ぶ | `category: 未分類` を選択 → `⌘ + Option + C` | `category: 未分類` を選択 → `⌘ + Option + C` |
+| カテゴリーを確定する | 矢印キー → Enter | 矢印キー → Enter |
+
+- `⌘` はCommandキー、`Option` は `⌥` キーです。候補表示の `Control + Space` は **CommandではなくControl** を使います。
+- VS Codeで対象のリポジトリを**フォルダとして開いてから**、その中のMarkdownを編集します。数学のフォルダなら数学のスニペット、物理のフォルダなら物理のスニペットを使います。Markdownファイル単体を開く方法では、プロジェクトのスニペットが読み込まれません。
+- テンプレート候補の名称は、数学では「数学学習記録｜1分野」「数学学習記録｜複数分野」、物理では「物理学習記録｜1分野」「物理学習記録｜複数分野」です。呼び出す文字列と選び方は同じです。
+- カテゴリー候補は、数学では既存の数学カテゴリー、物理では分野・Chapter・COREの78種類と「未分類」「総合演習」です。選択中に名前を入力して絞り込めます。
+- 複数分野の場合は、各項目の `category: 未分類` を同じ操作で変更します。`images: [1, 2]` の番号はその単元の写真に合わせます。テンプレート内の入力欄はTabで次へ進めます。
+
+### ショートカットが呼び出すもの
+
+このMacには、すでに `⌘ + Option + C` → `editor.action.insertSnippet` → **「カテゴリ選択」** というユーザー設定が登録されています。物理側も数学と同じスニペット名に合わせているため、ショートカットの再登録や数学側の変更は不要です。
+
+物理の入力候補は `.vscode/physics-log.code-snippets`、補完設定は `.vscode/settings.json` に保存しています。数学側のファイルや共通のキーバインドは変更していません。[VS Codeのプロジェクト別スニペット](https://code.visualstudio.com/docs/editing/userdefinedsnippets)を利用しています。
+
+別のMacなどで共通ショートカットが未登録の場合は、`⌘ + Shift + P` →「基本設定: キーボードショートカットを開く（JSON）」で次の設定を既存配列に追加します。このMacでの追加作業は不要です。
+
+```json
+{
+  "key": "cmd+alt+c",
+  "command": "editor.action.insertSnippet",
+  "when": "editorTextFocus && editorLangId == markdown",
+  "args": {
+    "langId": "markdown",
+    "name": "カテゴリ選択"
+  }
+}
+```
+
+キーが反応しない場合も、`⌘ + Shift + P` →「スニペットの挿入」（Insert Snippet）→「カテゴリ選択」から同じ候補を呼べます。
 
 ## 保存構造・命名規則
 
