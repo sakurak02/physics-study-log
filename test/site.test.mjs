@@ -38,7 +38,6 @@ test('empty CORE shelves build without being mistaken for UNIT content', async (
     if (units.length > 0) continue;
     const html = await fs.readFile(path.join(out, core.url, 'index.html'), 'utf8');
     if (core.publicProblems === 'none') {
-      assert.match(html, /<span class="status complete">学習済み<\/span>/);
       assert.match(html, /<span class="problem-status">公開用オリジナル問題なし<\/span>/);
       assert.doesNotMatch(html, /公開用の問題はまだありません。/);
     } else {
@@ -49,28 +48,27 @@ test('empty CORE shelves build without being mistaken for UNIT content', async (
 });
 
 test('CORE completion and public-problem policy remain distinct', async () => {
-  const firstCore = chapters[0].cores[0];
-  assert.equal(firstCore.completed, true);
-  assert.equal(firstCore.publicProblems, 'none');
-
-  const mechanics = await fs.readFile(path.join(out, 'mechanics', 'index.html'), 'utf8');
-  const mechanicsCores = cores.filter(c => c.chapter.field.slug === 'mechanics');
-  assert.ok(mechanics.includes(`<span class="progress">${mechanicsCores.filter(c => c.completed).length} / ${mechanicsCores.length} CORE 学習済み</span>`));
-  assert.match(mechanics, /CORE 01<\/span><span>1-1 変位、速度、加速度とは？<\/span><span class="status complete">学習済み<\/span>/);
-  assert.match(mechanics, /CORE 02<\/span><span>1-2 v-tグラフ<\/span><span class="status complete">学習済み<\/span>/);
-  const studied = logs.some(log => log.categories.some(item => resolveCategory(item.category, cores)?.url === cores[2].url));
-  const thirdStatus = coreStatus({ ...cores[2], units: await discoverUnits(path.join(contentRoot, cores[2].url)), logs: studied ? [{}] : [] });
-  assert.ok(mechanics.includes(`<span>${cores[2].name}</span><span class="status ${thirdStatus === '学習済み' ? 'complete' : ''}">${thirdStatus}</span>`));
-  assert.doesNotMatch(mechanics, /公開用オリジナル問題なし/);
+  assert.equal(chapters[0].cores[0].publicProblems, 'none');
+  for (const field of fields) {
+    const fieldCores = cores.filter(c => c.chapter.field.slug === field.slug);
+    const html = await fs.readFile(path.join(out, field.slug, 'index.html'), 'utf8');
+    assert.ok(html.includes(`<span class="progress">${fieldCores.filter(c => c.completed === true).length} / ${fieldCores.length} CORE 学習済み</span>`));
+    for (const core of fieldCores) {
+      const studied = logs.some(log => log.categories.some(item => resolveCategory(item.category, cores)?.url === core.url));
+      const status = coreStatus({ ...core, logs: studied ? [{}] : [] });
+      assert.ok(html.includes(`<span>${core.name}</span><span class="status ${status === '学習済み' ? 'complete' : ''}">${status}</span>`));
+    }
+  }
 });
 
-test('CORE progress uses explicit completion before UNIT presence', () => {
-  assert.equal(coreStatus({ completed: true, units: [] }), '学習済み');
-  assert.equal(coreStatus({ completed: true, units: [{}] }), '学習済み');
-  assert.equal(coreStatus({ completed: false, units: [{}] }), '学習中');
-  assert.equal(coreStatus({ units: [{}] }), '学習中');
-  assert.equal(coreStatus({ completed: false, units: [] }), '未学習');
-  assert.equal(coreStatus({ units: [] }), '未学習');
+test('only explicit CORE completion counts; material presence never changes learning status', () => {
+  assert.equal(coreStatus({ completed: true, units: [], logs: [] }), '学習済み');
+  assert.equal(coreStatus({ completed: true, units: [{}], logs: [{}] }), '学習済み');
+  assert.equal(coreStatus({ completed: false, units: [{}], logs: [] }), '未学習');
+  assert.equal(coreStatus({ units: [{}] }), '未学習');
+  assert.equal(coreStatus({ logs: [{}] }), '学習中');
+  assert.equal(coreStatus({ logs: [{}, {}] }), '学習中');
+  assert.equal(coreStatus({}), '未学習');
 });
 
 test('UNIT discovery ignores .gitkeep and uses numeric natural order', async () => {
@@ -94,7 +92,7 @@ test('partial UNIT data is safe and only WebP LOG images are naturally ordered',
   try {
     await fs.writeFile(path.join(temporary, 'question.md'), '# Question');
     let content = await readUnit(temporary);
-    assert.equal(content.status, '学習中');
+    assert.equal(content.status, '教材準備中');
     assert.equal(content.answer, '');
     assert.deepEqual(content.images, []);
 
@@ -114,7 +112,7 @@ test('partial UNIT data is safe and only WebP LOG images are naturally ordered',
     await fs.writeFile(path.join(temporary, 'answer.md'), '$E=mc^2$');
     await fs.writeFile(path.join(temporary, 'session.md'), '# Session');
     content = await readUnit(temporary);
-    assert.equal(content.status, '学習済み');
+    assert.equal(content.status, '教材あり');
     assert.deepEqual(content.images, ['log-01.webp', 'log-02.webp', 'log-10.webp']);
   } finally {
     assert.equal(path.dirname(temporary), path.resolve(os.tmpdir()));
@@ -150,7 +148,7 @@ test('top page and navigation expose the study log and curriculum', async () => 
   assert.match(home, /最新の学習記録/);
   assert.match(home, /年月別アーカイブ/);
   assert.match(home, /分野別学習記録/);
-  assert.match(home, /以前の学習記録/);
+  assert.doesNotMatch(home, /以前の学習記録|id="previous"/);
   assert.doesNotMatch(home, /クーモと学ぶ|class="current"/);
 
   const mechanics = await fs.readFile(path.join(out, 'mechanics', 'index.html'), 'utf8');

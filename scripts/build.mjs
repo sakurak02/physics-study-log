@@ -105,14 +105,14 @@ export async function readUnit(directory) {
   } catch (error) {
     if (error.code !== 'ENOENT') throw error;
   }
-  const status = question && answer && session ? '学習済み' : '学習中';
+  const status = question && answer && session ? '教材あり' : '教材準備中';
   return { question, answer, session, notes, images, status };
 }
 
 const cores = chapters.flatMap(chapter => chapter.cores.map(core => ({ ...core, chapter, units: [] })));
 const cloud = '<svg viewBox="0 0 64 44" fill="none" aria-hidden="true"><path d="M17 36C1 37 2 15 17 16C16 0 43 0 45 16C62 12 67 36 49 36Z" stroke="currentColor" stroke-width="3"/></svg>';
 const statusMarkup = value => `<span class="status ${value === '学習済み' ? 'complete' : ''}">${value}</span>`;
-export const coreStatus = core => core.completed === true ? '学習済み' : (core.units.length > 0 || core.logs?.length > 0) ? '学習中' : '未学習';
+export const coreStatus = core => core.completed === true ? '学習済み' : core.logs?.length > 0 ? '学習中' : '未学習';
 const coreStatusMarkup = core => `<span class="core-statuses">${statusMarkup(coreStatus(core))}${core.publicProblems === 'none' ? '<span class="problem-status">公開用オリジナル問題なし</span>' : ''}</span>`;
 const isCoreComplete = core => core.completed === true;
 
@@ -170,7 +170,7 @@ async function build() {
   };
   const allUnits = cores.flatMap(core => core.units.map(unit => ({ ...unit, core })));
   const logUrls = await buildLogPages({ logs, page, md, esc, root, out, cores });
-  await page('', 'Physics Study Log', `<section class="log-hero"><div><p class="eyebrow">Physics Study Log</p><h1>物理学習記録</h1><p>64歳から物理を学んでいます。</p></div><img src="@/assets/kumo-teacher.png" alt="学びの案内役クーモ" width="1280" height="1280"></section>${logSections(logs, cores, allUnits, esc)}<section id="fields"><h2>分野別学習記録</h2><div class="fields" aria-label="${fields.length}つの学習分野">${fields.map(field => `<a class="field" href="@/${field.slug}/"><h3>${esc(field.name)}</h3><span class="english">${esc(field.en)}</span><p>${esc(field.description)}</p><span class="progress">${progress(field)} CORE 学習済み</span></a>`).join('')}</div>${fields.map(field => `<details class="field-index"><summary>${esc(field.name)}の目次</summary>${chapters.filter(ch => ch.field.slug === field.slug).map(ch => `<section><h3><a href="@/${ch.url}">Chapter ${ch.number} ${esc(ch.name)}</a></h3><ul>${cores.filter(c => c.chapter.url === ch.url).map(c => `<li><a href="@/${c.url}">${esc(c.name)}</a> <small>${coreStatus(c)}・記録 ${c.logs.length}件・教材 ${c.units.length}件</small></li>`).join('')}</ul></section>`).join('')}</details>`).join('')}</section><aside class="log-about"><img src="@/assets/kumo-reading.png" alt="本を読むクーモ" width="1280" height="1280"><p>学習ノートの写真と短いコメントを、日々少しずつ残しています。<br>クーモと一緒に、今日も学んでいきます。</p></aside>`);
+  await page('', 'Physics Study Log', `<section class="log-hero"><div><p class="eyebrow">Physics Study Log</p><h1>物理学習記録</h1><p>64歳から物理を学んでいます。</p></div><img src="@/assets/kumo-teacher.png" alt="学びの案内役クーモ" width="1280" height="1280"></section>${logSections(logs, esc)}<section id="fields"><h2>分野別学習記録</h2><div class="fields" aria-label="${fields.length}つの学習分野">${fields.map(field => `<a class="field" href="@/${field.slug}/"><h3>${esc(field.name)}</h3><span class="english">${esc(field.en)}</span><p>${esc(field.description)}</p><span class="progress">${progress(field)} CORE 学習済み</span></a>`).join('')}</div>${fields.map(field => `<details class="field-index"><summary>${esc(field.name)}の目次</summary>${chapters.filter(ch => ch.field.slug === field.slug).map(ch => `<section><h3><a href="@/${ch.url}">Chapter ${ch.number} ${esc(ch.name)}</a></h3><ul>${cores.filter(c => c.chapter.url === ch.url).map(c => `<li><a href="@/${c.url}">${esc(c.name)}</a> <small>${coreStatus(c)}・記録 ${c.logs.length}件・教材 ${c.units.length}件</small></li>`).join('')}</ul></section>`).join('')}</details>`).join('')}</section><aside class="log-about"><img src="@/assets/kumo-reading.png" alt="本を読むクーモ" width="1280" height="1280"><p>学習ノートの写真と短いコメントを、日々少しずつ残しています。<br>クーモと一緒に、今日も学んでいきます。</p></aside>`);
 
   const coreRows = list => `<ul class="core-list">${list.map(core => `<li><a href="@/${core.url}"><span class="core-number">CORE ${pad(core.number)}</span><span>${esc(core.name)}</span>${statusMarkup(coreStatus(core))}<span aria-hidden="true">→</span></a></li>`).join('')}</ul>`;
   const unitRows = core => core.units.length

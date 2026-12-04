@@ -18,7 +18,7 @@ test('math-compatible records: multiple COREs, optional fields, natural photo or
     const directory = path.join(temp, 'logs/2026/12/04');
     await fs.mkdir(directory, { recursive: true });
     const names = [1, 2, 10].map(n => `20261204-${n}.webp`);
-    for (const name of names) await fs.copyFile('content/mechanics/chapter-01/core-02/unit-01/log/log-01.webp', path.join(directory, name));
+    for (const name of names) await fs.copyFile('test/fixtures/photo.webp', path.join(directory, name));
     await fs.writeFile(path.join(directory, '20261204.md'), `---\ncategories:\n  - category: ${categoryOptions[0].label}\n    images: [1, 2]\n  - category: ${categoryOptions[1].label}\n    images: [10]\n教材: "参考書 # 復習"\n問題数: 0\n用紙: 8\n苦戦度: 🌧️🌧️\n喜び度: ☀️\n---\n\n速度を復習。`);
     const logs = loadLogs(path.join(temp, 'logs'));
     assert.equal(logs.length, 1);
@@ -56,7 +56,7 @@ test('minimal records and repeated CORE studies retain dates without UNIT requir
     assert.deepEqual(logs.map(l => l.date), ['2026-12-01', '2026-12-02']);
     assert.ok(logs.every(l => resolveCategory(l.category, cores).url === cores[2].url));
     assert.ok(logs.every(l => l.paperCount === undefined));
-    const html = logSections(logs, cores, [], esc);
+    const html = logSections(logs, esc);
     assert.match(html, /2026年12月（2件）/);
     assert.ok(html.indexOf('2026-12-02') < html.indexOf('2026-12-01'));
   } finally { await fs.rm(temp, { recursive: true, force: true }); }
@@ -64,11 +64,11 @@ test('minimal records and repeated CORE studies retain dates without UNIT requir
 
 test('latest cards are capped at 20 while all entries remain archived; empty logs work', () => {
   const logs = Array.from({ length: 25 }, (_, i) => ({ date: `2026-11-${String(i + 1).padStart(2, '0')}`, dateKey: `202611${String(i + 1).padStart(2, '0')}`, markdown: '復習', category: '未分類', categories: [{ category: '未分類', images: [] }], images: [] }));
-  const html = logSections(logs, cores, [], esc);
+  const html = logSections(logs, esc);
   assert.equal((html.match(/class="log-card"/g) || []).length, 20);
   assert.match(html, /2026年11月（25件）/);
   assert.match(html, /daily\/20261101\//);
-  assert.match(logSections([], cores, [], esc), /日々の学習記録はこれから/);
+  assert.match(logSections([], esc), /日々の学習記録はこれから/);
 });
 
 test('category selection is derived from every CORE and rejects unrecognized categories', async () => {
@@ -78,7 +78,11 @@ test('category selection is derived from every CORE and rejects unrecognized cat
   assert.equal(resolveCategory('総合演習', cores), null);
   assert.throws(() => resolveCategory('力学の入力間違い', cores), /目次にありません/);
   const snippets = JSON.parse(await fs.readFile('.vscode/physics-log.code-snippets', 'utf8'));
-  for (const item of categoryOptions) assert.ok(snippets['カテゴリ選択'].body[0].includes(item.label));
+  const categoryDocument = await fs.readFile('data/categories.md', 'utf8');
+  for (const item of categoryOptions) {
+    assert.ok(snippets['カテゴリ選択'].body[0].includes(item.label));
+    assert.ok(categoryDocument.includes('`' + item.label + '`'));
+  }
   const css = await fs.readFile('public/assets/style.css', 'utf8');
   assert.match(css, /@media\(max-width:600px\).*\.log-card:nth-child\(n\+6\)\{display:none\}/s);
 });
@@ -94,7 +98,7 @@ test('complete build connects repeated records to COREs, archives, sitemap and P
       const key = `2026${month}${day}`;
       const directory = path.join(temp, `logs/2026/${month}/${day}`);
       await fs.mkdir(directory, { recursive: true });
-      await fs.copyFile('content/mechanics/chapter-01/core-02/unit-01/log/log-01.webp', path.join(directory, `${key}-1.webp`));
+      await fs.copyFile('test/fixtures/photo.webp', path.join(directory, `${key}-1.webp`));
       await fs.writeFile(path.join(directory, `${key}.md`), `---\ncategories:\n  - category: ${categoryOptions[2].label}\n    images: [1]\n  - category: ${categoryOptions[43].label}\n    images: []\n---\n短いコメント。`);
     }
     execFileSync(process.execPath, [path.join(temp, 'scripts/build.mjs')], { cwd: temp });
@@ -122,10 +126,34 @@ test('complete build connects repeated records to COREs, archives, sitemap and P
         }
       }
     }
+    assert.doesNotMatch(home, /以前の学習記録|id="previous"/);
     // Daily updates must also pass the existing deploy checks without editing tests.
     execFileSync(process.execPath, ['--test', path.join(temp, 'test/site.test.mjs')], { cwd: temp, stdio: 'pipe' });
-    // Appending a field/Chapter/CORE requires no material directory or test changes.
+    // Completion is an explicit curriculum flag, independent of repeated daily photos.
     const curriculumFile = path.join(temp, 'data/curriculum.mjs');
+    const originalCurriculum = await fs.readFile(curriculumFile, 'utf8');
+    const resetCurriculum = originalCurriculum.replace(/, completed: true/g, '');
+    await fs.writeFile(curriculumFile, resetCurriculum);
+    execFileSync(process.execPath, [path.join(temp, 'scripts/build.mjs')], { cwd: temp });
+    let mechanics = await fs.readFile(path.join(out, 'mechanics/index.html'), 'utf8');
+    const mechanicsTotal = cores.filter(c => c.url.startsWith('mechanics/')).length;
+    assert.ok(mechanics.includes(`0 / ${mechanicsTotal} CORE 学習済み`));
+    assert.doesNotMatch(mechanics, /class="status complete"/);
+    const materialCore = await fs.readFile(path.join(out, 'mechanics/chapter-01/core-02/index.html'), 'utf8');
+    assert.match(materialCore, /オリジナル問題 01/);
+    assert.match(materialCore, /<span class="status ">未学習<\/span>/);
+    const unit = await fs.readFile(path.join(out, 'mechanics/chapter-01/core-02/unit-01/index.html'), 'utf8');
+    assert.match(unit, /QUESTION/); assert.match(unit, /ANSWER/); assert.match(unit, /SESSION/);
+    assert.match(unit, /教材あり/);
+    assert.doesNotMatch(unit, /log-01.webp|学習済み/);
+    await fs.writeFile(curriculumFile, resetCurriculum.replace("'1-3 等加速度運動'", "{ name: '1-3 等加速度運動', completed: true }"));
+    execFileSync(process.execPath, [path.join(temp, 'scripts/build.mjs')], { cwd: temp });
+    mechanics = await fs.readFile(path.join(out, 'mechanics/index.html'), 'utf8');
+    assert.ok(mechanics.includes(`1 / ${mechanicsTotal} CORE 学習済み`));
+    // Two different dates at the same CORE still contribute exactly one completed CORE.
+    assert.equal((mechanics.match(/class="status complete"/g) || []).length, 1);
+    await fs.writeFile(curriculumFile, originalCurriculum);
+    // Appending a field/Chapter/CORE requires no material directory or test changes.
     let curriculum = await fs.readFile(curriculumFile, 'utf8');
     curriculum = curriculum.replace("description: '波の性質・音・光' }", "description: '波の性質・音・光' },\n  { slug: 'thermal', name: '熱', en: 'Thermal Physics', description: '熱とエネルギー' }");
     curriculum = curriculum.replace('\n];\n\nexport const chapters', ",\n  ['thermal', 17, '熱と温度', ['17-1 温度と熱']]\n];\n\nexport const chapters");

@@ -18,14 +18,14 @@ const viewUrl = (log, index) => dailyUrl(log) + (log.categories.length > 1 ? `ca
 const excerpt = (log, esc) => esc(log.markdown.replace(/^#+\s+.*$/gm, '').replace(/[*_`\[\]]/g, '').trim().slice(0, 100));
 const rows = (logs, esc) => `<ul class="log-list">${logs.map(log => `<li><a href="@/${dailyUrl(log)}"><time datetime="${log.date}">${log.date}</time> ${esc(log.category)}</a><p>${excerpt(log, esc)}</p></li>`).join('')}</ul>`;
 
-export function logSections(logs, cores, units, esc) {
+export function logSections(logs, esc) {
   const sorted = [...logs].reverse();
   const months = Map.groupBy(sorted, log => log.date.slice(0, 7));
   const special = ['未分類', '総合演習'].map(category => {
     const entries = sorted.filter(log => log.categories.some(item => item.category === category));
     return entries.length ? `<details class="archive-month"><summary>${category}（${entries.length}件）</summary>${rows(entries, esc)}</details>` : '';
   }).join('');
-  return `<section id="latest"><h2>最新の学習記録</h2>${sorted.length ? `<div class="log-grid">${sorted.slice(0, 20).map(log => `<a class="log-card" href="@/${dailyUrl(log)}">${log.coverImage ? `<img src="@/${dailyUrl(log)}images/${log.coverImage}" alt="${log.date}の学習ノート" loading="lazy">` : '<span class="no-photo">写真なし</span>'}<div><time datetime="${log.date}">${log.date}</time><p>${esc(log.category)}</p><p class="excerpt">${excerpt(log, esc)}</p><small>写真 ${log.images.length}枚</small></div></a>`).join('')}</div>` : '<p class="empty">日々の学習記録はこれから。これまでの記録は、下の「以前の学習記録」や分野別の目次からご覧いただけます。</p>'}</section><section id="archive"><h2>年月別アーカイブ</h2>${months.size ? [...months].map(([month, entries]) => `<details class="archive-month"><summary>${month.slice(0, 4)}年${Number(month.slice(5))}月（${entries.length}件）</summary>${rows(entries, esc)}</details>`).join('') : '<p class="empty">日付付きの学習記録を追加すると、ここに年月別で表示します。</p>'}${special}</section>${units.length ? `<section id="previous"><h2>以前の学習記録</h2><p>学習日の情報がない記録です。答案写真・問題・解答・SESSIONをそのまま残しています。</p><ul class="log-list">${units.map(unit => `<li><a href="@/${unit.url}">${esc(unit.core.name)} · UNIT ${unit.number}</a></li>`).join('')}</ul></section>` : ''}`;
+  return `<section id="latest"><h2>最新の学習記録</h2>${sorted.length ? `<div class="log-grid">${sorted.slice(0, 20).map(log => `<a class="log-card" href="@/${dailyUrl(log)}">${log.coverImage ? `<img src="@/${dailyUrl(log)}images/${log.coverImage}" alt="${log.date}の学習ノート" loading="lazy">` : '<span class="no-photo">写真なし</span>'}<div><time datetime="${log.date}">${log.date}</time><p>${esc(log.category)}</p><p class="excerpt">${excerpt(log, esc)}</p><small>写真 ${log.images.length}枚</small></div></a>`).join('')}</div>` : '<p class="empty">日々の学習記録はこれから。これからの学びを、写真と短いコメントで残していきます。</p>'}</section><section id="archive"><h2>年月別アーカイブ</h2>${months.size ? [...months].map(([month, entries]) => `<details class="archive-month"><summary>${month.slice(0, 4)}年${Number(month.slice(5))}月（${entries.length}件）</summary>${rows(entries, esc)}</details>`).join('') : '<p class="empty">日付付きの学習記録を追加すると、ここに年月別で表示します。</p>'}${special}</section>`;
 }
 
 export async function buildLogPages({ logs, page, md, esc, root, out, cores }) {

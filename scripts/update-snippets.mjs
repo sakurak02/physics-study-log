@@ -9,3 +9,10 @@ const snippets = {
 };
 await fs.mkdir(new URL('../.vscode/', import.meta.url), { recursive: true });
 await fs.writeFile(new URL('../.vscode/physics-log.code-snippets', import.meta.url), JSON.stringify(snippets, null, 2) + '\n');
+
+// Keep a copyable category list in sync with the curriculum and editor choices.
+const groups = Map.groupBy(categoryOptions, item => item.label.split('｜').slice(0, 2).join('｜'));
+const categoryDocument = '# 指定できるカテゴリー\n\n`data/curriculum.mjs` から `node scripts/update-snippets.mjs`（または `npm run build`）で自動生成します。このファイルは直接編集せず、使う行のバッククォート内を `category:` の右にコピーしてください。\n\n' +
+  [...groups].map(([chapter, items]) => `## ${chapter}\n\n${items.map(item => `- \`${item.label}\``).join('\n')}\n`).join('\n') +
+  `\n## COREを指定しないカテゴリー\n\n- \`未分類\`\n- \`総合演習\`\n\n全${categoryOptions.length} COREと上記2種類（目次の追加時は自動で増えます）。未分類・総合演習は特定COREの学習状況を変えません。\n`;
+await fs.writeFile(new URL('../data/categories.md', import.meta.url), categoryDocument);
