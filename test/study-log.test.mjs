@@ -103,7 +103,7 @@ test('complete build connects repeated records to COREs, archives, sitemap and P
     }
     execFileSync(process.execPath, [path.join(temp, 'scripts/build.mjs')], { cwd: temp });
     const out = path.join(temp, 'dist');
-    const home = await fs.readFile(path.join(out, 'index.html'), 'utf8');
+    const home = await fs.readFile(path.join(out, 'study-log.html'), 'utf8');
     assert.match(home, /2026年11月（1件）/); assert.match(home, /2026年12月（1件）/);
     const core = await fs.readFile(path.join(out, cores[2].url, 'index.html'), 'utf8');
     assert.match(core, /学習中/);

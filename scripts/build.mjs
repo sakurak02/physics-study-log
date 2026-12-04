@@ -5,6 +5,7 @@ import katex from 'katex';
 import { loadLogs } from './load-logs.cjs';
 import { resolveCategory, logSections, buildLogPages } from './study-log.mjs';
 import { fields, chapters, pad } from '../data/curriculum.mjs';
+import { physicsLanding } from './landing-page.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
 const out = path.join(root, 'dist');
@@ -172,6 +173,9 @@ async function build() {
   const logUrls = await buildLogPages({ logs, page, md, esc, root, out, cores });
   await page('', 'Physics Study Log', `<section class="log-hero"><div><p class="eyebrow">Physics Study Log</p><h1>物理学習記録</h1><p>64歳から物理を学んでいます。</p></div><img src="@/assets/kumo-teacher.png" alt="学びの案内役クーモ" width="1280" height="1280"></section>${logSections(logs, esc)}<section id="fields"><h2>分野別学習記録</h2><div class="fields" aria-label="${fields.length}つの学習分野">${fields.map(field => `<a class="field" href="@/${field.slug}/"><h3>${esc(field.name)}</h3><span class="english">${esc(field.en)}</span><p>${esc(field.description)}</p><span class="progress">${progress(field)} CORE 学習済み</span></a>`).join('')}</div>${fields.map(field => `<details class="field-index"><summary>${esc(field.name)}の目次</summary>${chapters.filter(ch => ch.field.slug === field.slug).map(ch => `<section><h3><a href="@/${ch.url}">Chapter ${ch.number} ${esc(ch.name)}</a></h3><ul>${cores.filter(c => c.chapter.url === ch.url).map(c => `<li><a href="@/${c.url}">${esc(c.name)}</a> <small>${coreStatus(c)}・記録 ${c.logs.length}件・教材 ${c.units.length}件</small></li>`).join('')}</ul></section>`).join('')}</details>`).join('')}</section><aside class="log-about"><img src="@/assets/kumo-reading.png" alt="本を読むクーモ" width="1280" height="1280"><p>学習ノートの写真と短いコメントを、日々少しずつ残しています。<br>クーモと一緒に、今日も学んでいきます。</p></aside>`);
 
+  await fs.copyFile(path.join(out, 'index.html'), path.join(out, 'study-log.html'));
+  await fs.writeFile(path.join(out, 'index.html'), physicsLanding());
+
   const coreRows = list => `<ul class="core-list">${list.map(core => `<li><a href="@/${core.url}"><span class="core-number">CORE ${pad(core.number)}</span><span>${esc(core.name)}</span>${statusMarkup(coreStatus(core))}<span aria-hidden="true">→</span></a></li>`).join('')}</ul>`;
   const unitRows = core => core.units.length
     ? `<ul class="core-list">${core.units.map(unit => `<li><a href="@/${unit.url}"><span class="core-number">UNIT ${pad(unit.number)}</span><span>オリジナル問題 ${pad(unit.number)}</span>${statusMarkup(unit.content.status)}<span aria-hidden="true">→</span></a></li>`).join('')}</ul>`
@@ -201,7 +205,7 @@ async function build() {
     }
   }
 
-  const sitemapPaths = ['', ...fields.map(field => `${field.slug}/`), ...chapters.map(chapter => chapter.url), ...cores.map(core => core.url), ...allUnits.map(unit => unit.url), ...logUrls];
+  const sitemapPaths = ['', 'study-log.html', ...fields.map(field => `${field.slug}/`), ...chapters.map(chapter => chapter.url), ...cores.map(core => core.url), ...allUnits.map(unit => unit.url), ...logUrls];
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapPaths.map(url => `  <url><loc>${siteUrl}${url}</loc></url>`).join('\n')}\n</urlset>\n`;
   await fs.writeFile(path.join(out, 'sitemap.xml'), sitemap);
   await fs.writeFile(path.join(out, '.nojekyll'), '');

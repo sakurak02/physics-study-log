@@ -138,7 +138,7 @@ test('UNIT article always preserves QUESTION → ANSWER → LOG → SESSION', ()
 });
 
 test('top page and navigation expose the study log and curriculum', async () => {
-  const home = await fs.readFile(path.join(out, 'index.html'), 'utf8');
+  const home = await fs.readFile(path.join(out, 'study-log.html'), 'utf8');
   assert.ok(home.includes(`aria-label="${fields.length}つの学習分野"`));
   assert.match(home, /href="\.\/mechanics\/"/);
   assert.match(home, /href="\.\/waves\/"/);
@@ -178,7 +178,7 @@ test('shared design hooks, analytics, and brand remain on every generated page',
   const htmlFiles = (await fs.readdir(out, { recursive: true })).filter(file => file.endsWith('.html'));
   const unitCount = (await Promise.all(cores.map(core => discoverUnits(path.join(contentRoot, core.url), core.url))))
     .reduce((total, units) => total + units.length, 0);
-  assert.equal(htmlFiles.length, 1 + fields.length + chapters.length + cores.length + unitCount + logUrls.length);
+  assert.equal(htmlFiles.length, 2 + fields.length + chapters.length + cores.length + unitCount + logUrls.length);
   for (const file of htmlFiles) {
     const html = await fs.readFile(path.join(out, file), 'utf8');
     assert.equal((html.match(/googletagmanager\.com\/gtag\/js\?id=G-JQXS3747F9/g) || []).length, 1, file);
@@ -197,6 +197,7 @@ test('sitemap contains the public hierarchy and discovered UNIT pages', async ()
     .map(unit => unit.url);
   const expected = [
     'https://sakurak02.github.io/physics-study-log/',
+    'https://sakurak02.github.io/physics-study-log/study-log.html',
     ...fields.map(field => `https://sakurak02.github.io/physics-study-log/${field.slug}/`),
     ...chapters.map(chapter => `https://sakurak02.github.io/physics-study-log/${chapter.url}`),
     ...cores.map(core => `https://sakurak02.github.io/physics-study-log/${core.url}`),
@@ -205,4 +206,16 @@ test('sitemap contains the public hierarchy and discovered UNIT pages', async ()
   ];
   assert.deepEqual(locations, expected);
   assert.equal(new Set(locations).size, expected.length);
+});
+
+
+test('physics entrance preserves the banner and routes learning to the unchanged study log', async () => {
+  const home = await fs.readFile(path.join(out, 'index.html'), 'utf8');
+  assert.match(home, /<title>いちから物理/);
+  assert.match(home, /src="\.\/assets\/physics-banner.png"/);
+  assert.match(home, /href="\.\/study-log.html"/);
+  assert.match(home, /aria-disabled="true"/);
+  assert.match(home, /<h2>Shop<\/h2><p>準備中<\/p>/);
+  assert.match(home, /location.replace\('\.\/study-log.html' \+ location.hash\)/);
+  assert.doesNotMatch(home, /href="\.\/shop/);
 });
