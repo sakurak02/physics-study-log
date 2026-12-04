@@ -1,0 +1,380 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "物理学習記録: COREを学習済みにする",
+      "type": "process",
+      "command": "${execPath}",
+      "args": [
+        "${workspaceFolder}/scripts/set-core-completion.mjs",
+        "${input:physicsCore}",
+        "true"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "ELECTRON_RUN_AS_NODE": "1"
+        }
+      },
+      "problemMatcher": [],
+      "runOptions": {
+        "instanceLimit": 1,
+        "reevaluateOnRerun": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "物理学習記録: COREの学習済みを解除する",
+      "type": "process",
+      "command": "${execPath}",
+      "args": [
+        "${workspaceFolder}/scripts/set-core-completion.mjs",
+        "${input:physicsCore}",
+        "false"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "ELECTRON_RUN_AS_NODE": "1"
+        }
+      },
+      "problemMatcher": [],
+      "runOptions": {
+        "instanceLimit": 1,
+        "reevaluateOnRerun": true
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "clear": true,
+        "showReuseMessage": false
+      }
+    }
+  ],
+  "inputs": [
+    {
+      "id": "physicsCore",
+      "type": "pickString",
+      "description": "学習状況を変更するCOREを選んでください（名前・分野・Chapterで検索できます）",
+      "options": [
+        {
+          "label": "力学｜Chapter 1｜1-1 変位、速度、加速度とは？",
+          "value": "mechanics/chapter-01/core-01/"
+        },
+        {
+          "label": "力学｜Chapter 1｜1-2 v-tグラフ",
+          "value": "mechanics/chapter-01/core-02/"
+        },
+        {
+          "label": "力学｜Chapter 1｜1-3 等加速度運動",
+          "value": "mechanics/chapter-01/core-03/"
+        },
+        {
+          "label": "力学｜Chapter 1｜1-4 落体運動",
+          "value": "mechanics/chapter-01/core-04/"
+        },
+        {
+          "label": "力学｜Chapter 1｜1-5 放物運動",
+          "value": "mechanics/chapter-01/core-05/"
+        },
+        {
+          "label": "力学｜Chapter 1｜1-6 相対運動",
+          "value": "mechanics/chapter-01/core-06/"
+        },
+        {
+          "label": "力学｜Chapter 2｜2-1 力とは？",
+          "value": "mechanics/chapter-02/core-01/"
+        },
+        {
+          "label": "力学｜Chapter 2｜2-2 力のつり合い",
+          "value": "mechanics/chapter-02/core-02/"
+        },
+        {
+          "label": "力学｜Chapter 2｜2-3 作用・反作用の法則",
+          "value": "mechanics/chapter-02/core-03/"
+        },
+        {
+          "label": "力学｜Chapter 2｜2-4 力の分解",
+          "value": "mechanics/chapter-02/core-04/"
+        },
+        {
+          "label": "力学｜Chapter 2｜2-5 弾性力",
+          "value": "mechanics/chapter-02/core-05/"
+        },
+        {
+          "label": "力学｜Chapter 2｜2-6 圧力",
+          "value": "mechanics/chapter-02/core-06/"
+        },
+        {
+          "label": "力学｜Chapter 2｜2-7 浮力",
+          "value": "mechanics/chapter-02/core-07/"
+        },
+        {
+          "label": "力学｜Chapter 2｜2-8 垂直抗力と摩擦力",
+          "value": "mechanics/chapter-02/core-08/"
+        },
+        {
+          "label": "力学｜Chapter 3｜3-1 力のモーメントとは？",
+          "value": "mechanics/chapter-03/core-01/"
+        },
+        {
+          "label": "力学｜Chapter 3｜3-2 力のモーメントの求め方",
+          "value": "mechanics/chapter-03/core-02/"
+        },
+        {
+          "label": "力学｜Chapter 3｜3-3 剛体のつり合い",
+          "value": "mechanics/chapter-03/core-03/"
+        },
+        {
+          "label": "力学｜Chapter 3｜3-4 重心",
+          "value": "mechanics/chapter-03/core-04/"
+        },
+        {
+          "label": "力学｜Chapter 4｜4-1 運動方程式とは？",
+          "value": "mechanics/chapter-04/core-01/"
+        },
+        {
+          "label": "力学｜Chapter 4｜4-2 運動方程式の立て方",
+          "value": "mechanics/chapter-04/core-02/"
+        },
+        {
+          "label": "力学｜Chapter 4｜4-3 物体の一体化",
+          "value": "mechanics/chapter-04/core-03/"
+        },
+        {
+          "label": "力学｜Chapter 4｜4-4 道具を使うときのルール",
+          "value": "mechanics/chapter-04/core-04/"
+        },
+        {
+          "label": "力学｜Chapter 5｜5-1 仕事とは？",
+          "value": "mechanics/chapter-05/core-01/"
+        },
+        {
+          "label": "力学｜Chapter 5｜5-2 エネルギーとは？",
+          "value": "mechanics/chapter-05/core-02/"
+        },
+        {
+          "label": "力学｜Chapter 5｜5-3 仕事と運動エネルギーの関係",
+          "value": "mechanics/chapter-05/core-03/"
+        },
+        {
+          "label": "力学｜Chapter 5｜5-4 力学的エネルギー保存則",
+          "value": "mechanics/chapter-05/core-04/"
+        },
+        {
+          "label": "力学｜Chapter 6｜6-1 運動量と力積",
+          "value": "mechanics/chapter-06/core-01/"
+        },
+        {
+          "label": "力学｜Chapter 6｜6-2 運動量保存則",
+          "value": "mechanics/chapter-06/core-02/"
+        },
+        {
+          "label": "力学｜Chapter 6｜6-3 反発係数",
+          "value": "mechanics/chapter-06/core-03/"
+        },
+        {
+          "label": "力学｜Chapter 7｜7-1 慣性力とは？",
+          "value": "mechanics/chapter-07/core-01/"
+        },
+        {
+          "label": "力学｜Chapter 7｜7-2 慣性力がはたらく運動",
+          "value": "mechanics/chapter-07/core-02/"
+        },
+        {
+          "label": "力学｜Chapter 8｜8-1 円運動とは？",
+          "value": "mechanics/chapter-08/core-01/"
+        },
+        {
+          "label": "力学｜Chapter 8｜8-2 等速円運動の速度と加速度",
+          "value": "mechanics/chapter-08/core-02/"
+        },
+        {
+          "label": "力学｜Chapter 8｜8-3 等速円運動の問題の解きかた",
+          "value": "mechanics/chapter-08/core-03/"
+        },
+        {
+          "label": "力学｜Chapter 8｜8-4 遠心力",
+          "value": "mechanics/chapter-08/core-04/"
+        },
+        {
+          "label": "力学｜Chapter 9｜9-1 ケプラーの法則",
+          "value": "mechanics/chapter-09/core-01/"
+        },
+        {
+          "label": "力学｜Chapter 9｜9-2 万有引力の法則",
+          "value": "mechanics/chapter-09/core-02/"
+        },
+        {
+          "label": "力学｜Chapter 9｜9-3 万有引力による位置エネルギー",
+          "value": "mechanics/chapter-09/core-03/"
+        },
+        {
+          "label": "力学｜Chapter 10｜10-1 単振動とは？",
+          "value": "mechanics/chapter-10/core-01/"
+        },
+        {
+          "label": "力学｜Chapter 10｜10-2 単振動の変位・速度・加速度",
+          "value": "mechanics/chapter-10/core-02/"
+        },
+        {
+          "label": "力学｜Chapter 10｜10-3 単振動の運動方程式",
+          "value": "mechanics/chapter-10/core-03/"
+        },
+        {
+          "label": "力学｜Chapter 10｜10-4 単振動の力学的エネルギー保存則",
+          "value": "mechanics/chapter-10/core-04/"
+        },
+        {
+          "label": "力学｜Chapter 10｜10-5 振り子の単振動（単振り子）",
+          "value": "mechanics/chapter-10/core-05/"
+        },
+        {
+          "label": "波動｜Chapter 11｜11-1 波のイメージ",
+          "value": "waves/chapter-11/core-01/"
+        },
+        {
+          "label": "波動｜Chapter 11｜11-2 x-tグラフ",
+          "value": "waves/chapter-11/core-02/"
+        },
+        {
+          "label": "波動｜Chapter 11｜11-3 y-tグラフ",
+          "value": "waves/chapter-11/core-03/"
+        },
+        {
+          "label": "波動｜Chapter 11｜11-4 振動数と周期",
+          "value": "waves/chapter-11/core-04/"
+        },
+        {
+          "label": "波動｜Chapter 11｜11-5 波長と波の速さと振動数",
+          "value": "waves/chapter-11/core-05/"
+        },
+        {
+          "label": "波動｜Chapter 11｜11-6 横波と縦波",
+          "value": "waves/chapter-11/core-06/"
+        },
+        {
+          "label": "波動｜Chapter 11｜11-7 波の式",
+          "value": "waves/chapter-11/core-07/"
+        },
+        {
+          "label": "波動｜Chapter 12｜12-1 重ね合わせの原理",
+          "value": "waves/chapter-12/core-01/"
+        },
+        {
+          "label": "波動｜Chapter 12｜12-2 自由端反射と固定端反射",
+          "value": "waves/chapter-12/core-02/"
+        },
+        {
+          "label": "波動｜Chapter 12｜12-3 定在波",
+          "value": "waves/chapter-12/core-03/"
+        },
+        {
+          "label": "波動｜Chapter 12｜12-4 弦にできる定在波",
+          "value": "waves/chapter-12/core-04/"
+        },
+        {
+          "label": "波動｜Chapter 12｜12-5 気柱にできる定在波",
+          "value": "waves/chapter-12/core-05/"
+        },
+        {
+          "label": "波動｜Chapter 12｜12-6 うなり",
+          "value": "waves/chapter-12/core-06/"
+        },
+        {
+          "label": "波動｜Chapter 13｜13-1 ドップラー効果とは？",
+          "value": "waves/chapter-13/core-01/"
+        },
+        {
+          "label": "波動｜Chapter 13｜13-2 音源が動くドップラー効果",
+          "value": "waves/chapter-13/core-02/"
+        },
+        {
+          "label": "波動｜Chapter 13｜13-3 観測者が動くドップラー効果",
+          "value": "waves/chapter-13/core-03/"
+        },
+        {
+          "label": "波動｜Chapter 13｜13-4 斜め方向のドップラー効果",
+          "value": "waves/chapter-13/core-04/"
+        },
+        {
+          "label": "波動｜Chapter 13｜13-5 風が吹いているときのドップラー効果",
+          "value": "waves/chapter-13/core-05/"
+        },
+        {
+          "label": "波動｜Chapter 14｜14-1 レンズとは？",
+          "value": "waves/chapter-14/core-01/"
+        },
+        {
+          "label": "波動｜Chapter 14｜14-2 凸レンズ",
+          "value": "waves/chapter-14/core-02/"
+        },
+        {
+          "label": "波動｜Chapter 14｜14-3 凹レンズ",
+          "value": "waves/chapter-14/core-03/"
+        },
+        {
+          "label": "波動｜Chapter 14｜14-4 レンズの公式",
+          "value": "waves/chapter-14/core-04/"
+        },
+        {
+          "label": "波動｜Chapter 15｜15-1 ホイヘンスの原理",
+          "value": "waves/chapter-15/core-01/"
+        },
+        {
+          "label": "波動｜Chapter 15｜15-2 反射の法則",
+          "value": "waves/chapter-15/core-02/"
+        },
+        {
+          "label": "波動｜Chapter 15｜15-3 屈折の法則",
+          "value": "waves/chapter-15/core-03/"
+        },
+        {
+          "label": "波動｜Chapter 15｜15-4 全反射",
+          "value": "waves/chapter-15/core-04/"
+        },
+        {
+          "label": "波動｜Chapter 15｜15-5 光の分散",
+          "value": "waves/chapter-15/core-05/"
+        },
+        {
+          "label": "波動｜Chapter 16｜16-1 干渉とは？",
+          "value": "waves/chapter-16/core-01/"
+        },
+        {
+          "label": "波動｜Chapter 16｜16-2 干渉条件",
+          "value": "waves/chapter-16/core-02/"
+        },
+        {
+          "label": "波動｜Chapter 16｜16-3 ヤングの実験",
+          "value": "waves/chapter-16/core-03/"
+        },
+        {
+          "label": "波動｜Chapter 16｜16-4 回折格子",
+          "value": "waves/chapter-16/core-04/"
+        },
+        {
+          "label": "波動｜Chapter 16｜16-5 光に関する干渉",
+          "value": "waves/chapter-16/core-05/"
+        },
+        {
+          "label": "波動｜Chapter 16｜16-6 薄膜による干渉",
+          "value": "waves/chapter-16/core-06/"
+        },
+        {
+          "label": "波動｜Chapter 16｜16-7 ニュートンリング",
+          "value": "waves/chapter-16/core-07/"
+        },
+        {
+          "label": "波動｜Chapter 16｜16-8 くさび形の干渉",
+          "value": "waves/chapter-16/core-08/"
+        }
+      ]
+    }
+  ]
+}

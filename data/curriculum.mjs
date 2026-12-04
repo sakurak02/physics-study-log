@@ -1,3 +1,9 @@
+import coreCompletion from './core-completion.json' with { type: 'json' };
+
+if (!coreCompletion || Array.isArray(coreCompletion) || typeof coreCompletion !== 'object' || Object.values(coreCompletion).some(value => typeof value !== 'boolean')) {
+  throw new Error('data/core-completion.json はCOREのURLとtrue / falseの組み合わせで保存してください。');
+}
+
 export const pad = number => String(number).padStart(2, '0');
 
 export const fields = [
@@ -42,7 +48,15 @@ export const chapters = curriculum.map(([fieldSlug, number, name, coreNames]) =>
     cores: coreNames.map((coreDefinition, index) => {
       const coreNumber = index + 1;
       const metadata = typeof coreDefinition === 'string' ? { name: coreDefinition } : coreDefinition;
-      return { ...metadata, number: coreNumber, url: `${url}core-${pad(coreNumber)}/` };
+      const coreUrl = `${url}core-${pad(coreNumber)}/`;
+      // Palette choices override legacy completion flags without rewriting the curriculum.
+      const completed = Object.hasOwn(coreCompletion, coreUrl) ? coreCompletion[coreUrl] : metadata.completed === true;
+      return { ...metadata, completed, number: coreNumber, url: coreUrl };
     })
   };
 });
+
+const coreUrls = new Set(chapters.flatMap(chapter => chapter.cores.map(core => core.url)));
+for (const url of Object.keys(coreCompletion)) {
+  if (!coreUrls.has(url)) throw new Error(`data/core-completion.json のCORE「${url}」が目次にありません。`);
+}

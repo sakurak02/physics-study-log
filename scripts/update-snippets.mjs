@@ -16,3 +16,29 @@ const categoryDocument = '# 指定できるカテゴリー\n\n`data/curriculum.m
   [...groups].map(([chapter, items]) => `## ${chapter}\n\n${items.map(item => `- \`${item.label}\``).join('\n')}\n`).join('\n') +
   `\n## COREを指定しないカテゴリー\n\n- \`未分類\`\n- \`総合演習\`\n\n全${categoryOptions.length} COREと上記2種類（目次の追加時は自動で増えます）。未分類・総合演習は特定COREの学習状況を変えません。\n`;
 await fs.writeFile(new URL('../data/categories.md', import.meta.url), categoryDocument);
+
+
+// Built-in process tasks need no marketplace extension or shell-specific quoting.
+const tasks = {
+  version: '2.0.0',
+  tasks: [
+    ['物理学習記録: COREを学習済みにする', 'true'],
+    ['物理学習記録: COREの学習済みを解除する', 'false']
+  ].map(([label, completed]) => ({
+    label,
+    type: 'process',
+    command: '${execPath}',
+    args: ['${workspaceFolder}/scripts/set-core-completion.mjs', '${input:physicsCore}', completed],
+    options: { cwd: '${workspaceFolder}', env: { ELECTRON_RUN_AS_NODE: '1' } },
+    problemMatcher: [],
+    runOptions: { instanceLimit: 1, reevaluateOnRerun: true },
+    presentation: { reveal: 'always', panel: 'shared', clear: true, showReuseMessage: false }
+  })),
+  inputs: [{
+    id: 'physicsCore',
+    type: 'pickString',
+    description: '学習状況を変更するCOREを選んでください（名前・分野・Chapterで検索できます）',
+    options: categoryOptions.map(item => ({ label: item.label, value: item.url }))
+  }]
+};
+await fs.writeFile(new URL('../.vscode/tasks.json', import.meta.url), JSON.stringify(tasks, null, 2) + '\n');

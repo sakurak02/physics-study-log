@@ -24,7 +24,8 @@ logs/YYYY/MM/DD/
   YYYYMMDD-1.webp
   YYYYMMDD-2.webp
 
-data/curriculum.mjs             分野・Chapter・COREの目次、明示的な学習済み設定
+data/curriculum.mjs             分野・Chapter・COREの目次
+data/core-completion.json       COREの学習済み設定（VS Codeの操作で更新）
 data/categories.md             指定できる全カテゴリー（自動生成）
 templates/                     コピー用のMarkdownテンプレート
 content/                       従来の教材（そのまま保持）
@@ -34,9 +35,11 @@ content/                       従来の教材（そのまま保持）
     session.md
 public/assets/                 既存キャラクターの画像・CSS
 .vscode/physics-log.code-snippets 入力候補
+.vscode/tasks.json              コマンドパレットから実行する完了設定タスク
 scripts/load-logs.cjs           数学から移植した読み込み処理
 scripts/study-log.mjs           写真記録・分類・アーカイブ生成
 scripts/build.mjs               従来の教材と学習記録をdistへ生成
+scripts/set-core-completion.mjs COREの学習済み設定・解除
 dist/                          生成物（Git管理対象外）
 ```
 
@@ -75,22 +78,32 @@ category: 力学｜Chapter 1｜1-3 等加速度運動
 
 | 状態 | 条件 |
 | --- | --- |
-| 未学習 | `completed: true` がなく、そのCOREを指定した `logs/` の記録もない |
+| 未学習 | 学習済み設定がなく、そのCOREを指定した `logs/` の記録もない |
 | 学習中 | そのCOREを指定した `logs/` の記録が1日分以上ある |
-| 学習済み | `data/curriculum.mjs` のそのCOREに `completed: true` を指定している（最優先） |
+| 学習済み | VS CodeのタスクでそのCOREを「学習済み」に設定している（最優先） |
 
 **写真やMarkdownの追加だけでは「学習済み件数」は増えません。** 今回リセットした集計元は目次内の旧 `completed: true` です。教材・問題・解答・SESSIONの有無や教材ファイルの完成状態は、学習状況・学習済み件数に影響しません。
 
-自分で学習済みと判断した時だけ、`data/curriculum.mjs` の該当COREを次のように変更します。
+自分で学習済みと判断した時だけ、次の操作をします。`curriculum.mjs` を直接編集する必要はありません。
 
-```js
-// 変更前
-'1-3 等加速度運動',
-// 変更後
-{ name: '1-3 等加速度運動', completed: true },
-```
+### VS Codeのコマンドパレットで「学習済み」「学習済み解除」を選ぶ
 
-すでに `{ name: ..., publicProblems: ... }` の形なら、その設定を残したまま `completed: true` を追加します。件数を戻したい場合は `completed` を省略または `false` にします。目次の編集後にビルドすると、分野の分子とCOREの表示が更新されます。
+1. VS Codeのデスクトップ版で **physics-study-logのフォルダ** を開き、編集中のファイルを保存します。複数のフォルダを開いている場合は、物理のタスクを選んでください。
+2. Macは `⌘ + Shift + P`、Windows・Linuxは `Ctrl + Shift + P` でコマンドパレットを開きます。
+3. **「タスク: タスクの実行」**（英語表示では **Tasks: Run Task**）を選びます。
+4. 次のいずれかを選びます。
+   - **物理学習記録: COREを学習済みにする**
+   - **物理学習記録: COREの学習済みを解除する**
+5. 続いて出るCORE一覧で、分野・Chapter・単元名を入力して絞り込み、対象を選んでEnterを押します。例えば `1-3` や `等加速度` で探せます。`未分類`・`総合演習` はCOREではないため、この一覧には含みません。
+6. 下部のターミナルに「学習済みにしました」または「学習済みを解除しました」と表示されたら完了です。途中でやめる場合は、CORE選択中にEscapeを押します。選択を完了しなければデータは変わりません。
+
+[VS Code標準のタスク機能](https://code.visualstudio.com/docs/debugtest/tasks)を使うため、追加の拡張機能は不要です。この操作はVS Codeに同梱された実行環境を使うため、完了設定のためだけにNode.jsを別途インストールする必要もありません。タスクが一覧に出ない場合は、Markdown単体ではなくリポジトリのフォルダを開いていることを確認してください。VS CodeのWeb版ではローカルタスクを実行できないため、デスクトップ版を使ってください。
+
+操作結果は `data/core-completion.json` にCOREのURLをキーとして自動保存します。設定は `true`、解除は `false` です。目次・教材・日々のMarkdown・写真には書き込みません。**公開するときは、このJSONファイルもCommit・Pushの対象に含めてください。** この操作自体はビルド・Commit・Pushを行いません。公開画面は、これまでどおりmainへのPush後のビルドで更新されます。ローカル表示を確認したい場合は `npm run build` を実行します。
+
+解除すると、該当COREに日付付き記録があれば「学習中」、なければ「未学習」に戻ります。記録や写真は消えません。同じCOREを繰り返し「学習済み」にしても、件数は重複して増えません。
+
+従来の `curriculum.mjs` の `completed: true` は互換性のため読み込みますが、タスクで保存した `data/core-completion.json` の指定を優先します。通常の完了設定・解除は上記のタスクを使ってください。
 
 同じCOREを何日復習しても、そのCOREの学習済み件数は最大1です。記録件数は学習日ごとに増えます。`未分類`・`総合演習` は特定のCOREに紐づかないため、そのCOREの学習状況を変えません。
 
@@ -151,7 +164,7 @@ category: 力学｜Chapter 1｜1-3 等加速度運動
 2. Chapterを追加する場合は、`curriculum` 配列の末尾に `[分野slug, Chapter番号, Chapter名, CORE配列]` を追加します。例：`['thermal', 17, '熱と温度', ['17-1 温度と熱']]`。既存の力学なら分野slugに `mechanics`、波動なら `waves` を使います。新しい分野の追加は必要ありません。
    既存ChapterにCOREだけを追加する場合は、そのChapterのCORE配列の末尾に名前を追加します。例えばChapter 1の末尾へ `'1-7 復習'` を足すと、`mechanics/chapter-01/core-07/` が生成されます。
 3. Chapter番号は全体で重複しない番号を使います。既存Chapterの番号やCORE配列の並びを変えるとURLが変わるため、既存項目は保持し、新しいCOREは末尾へ追加します。既存名を変えた場合、過去Markdownのカテゴリーも合わせるか、安定したCORE URLパスで指定してください。
-4. `node scripts/update-snippets.mjs` を実行します（`npm run build` 時にも自動実行）。追加したCOREが入力候補と `data/categories.md` に反映されます。
+4. `node scripts/update-snippets.mjs` を実行します（`npm run build` 時にも自動実行）。追加したCOREがカテゴリーの入力候補、完了設定のCORE選択一覧、`data/categories.md` に反映されます。
 5. ビルド・テスト・プレビューで確認します。新しいCOREに教材フォルダは不要です。日々の記録は `logs/` に置くだけです。
 
 新分野はトップ・ナビゲーション・分野別目次へ自動反映します。既存の目次を保持したまま追加すれば、生成ページ数やサイトマップのテストも追加分に追従します。
@@ -182,6 +195,6 @@ npm run preview
 - トップ：最新20件（スマートフォン幅600px以下では5件）、全記録の年月別アーカイブ、分野別目次。
 - 日別：`daily/YYYYMMDD/`。複数単元は `daily/YYYYMMDD/category-1/` などから単元別の写真を表示。
 - テスト：既存教材・内部リンク・画像の参照先、カテゴリー、任意項目、複数写真・複数単元、アーカイブを検証。
-- 公開：`main` へのPush後、`.github/workflows/deploy.yml` がビルドとテストを実行し、`dist/` をGitHub Pagesへ公開。
+- 公開：`main` へのPush後、`.github/workflows/pages.yml` がビルドとテストを実行し、`dist/` をGitHub Pagesへ公開。
 
 通常の日々の更新でローカルビルドは必須ではありません。写真とMarkdownをCommit・Pushし、Actionsと公開画面を確認すれば完了します。
