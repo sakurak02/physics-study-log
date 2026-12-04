@@ -1,0 +1,57 @@
+{
+  "物理学習記録｜1分野": {
+    "scope": "markdown",
+    "prefix": [
+      "physicslog",
+      "mathlog"
+    ],
+    "body": [
+      "---",
+      "category: 未分類",
+      "---",
+      "",
+      "$0"
+    ],
+    "description": "全写真を同じCOREに登録"
+  },
+  "物理学習記録｜複数分野": {
+    "scope": "markdown",
+    "prefix": [
+      "physicslog",
+      "mathlog"
+    ],
+    "body": [
+      "---",
+      "categories:",
+      "  - ${1:category: 未分類}",
+      "    images: [${2}]",
+      "  - ${3:category: 未分類}",
+      "    images: [${4}]",
+      "---",
+      "",
+      "$0"
+    ],
+    "description": "単元ごとに写真番号を指定"
+  },
+  "カテゴリ選択": {
+    "scope": "markdown",
+    "prefix": "physicscategory",
+    "body": [
+      "category: ${1|未分類,力学｜Chapter 1｜1-1 変位、速度、加速度とは？,力学｜Chapter 1｜1-2 v-tグラフ,力学｜Chapter 1｜1-3 等加速度運動,力学｜Chapter 1｜1-4 落体運動,力学｜Chapter 1｜1-5 放物運動,力学｜Chapter 1｜1-6 相対運動,力学｜Chapter 2｜2-1 力とは？,力学｜Chapter 2｜2-2 力のつり合い,力学｜Chapter 2｜2-3 作用・反作用の法則,力学｜Chapter 2｜2-4 力の分解,力学｜Chapter 2｜2-5 弾性力,力学｜Chapter 2｜2-6 圧力,力学｜Chapter 2｜2-7 浮力,力学｜Chapter 2｜2-8 垂直抗力と摩擦力,力学｜Chapter 3｜3-1 力のモーメントとは？,力学｜Chapter 3｜3-2 力のモーメントの求め方,力学｜Chapter 3｜3-3 剛体のつり合い,力学｜Chapter 3｜3-4 重心,力学｜Chapter 4｜4-1 運動方程式とは？,力学｜Chapter 4｜4-2 運動方程式の立て方,力学｜Chapter 4｜4-3 物体の一体化,力学｜Chapter 4｜4-4 道具を使うときのルール,力学｜Chapter 5｜5-1 仕事とは？,力学｜Chapter 5｜5-2 エネルギーとは？,力学｜Chapter 5｜5-3 仕事と運動エネルギーの関係,力学｜Chapter 5｜5-4 力学的エネルギー保存則,力学｜Chapter 6｜6-1 運動量と力積,力学｜Chapter 6｜6-2 運動量保存則,力学｜Chapter 6｜6-3 反発係数,力学｜Chapter 7｜7-1 慣性力とは？,力学｜Chapter 7｜7-2 慣性力がはたらく運動,力学｜Chapter 8｜8-1 円運動とは？,力学｜Chapter 8｜8-2 等速円運動の速度と加速度,力学｜Chapter 8｜8-3 等速円運動の問題の解きかた,力学｜Chapter 8｜8-4 遠心力,力学｜Chapter 9｜9-1 ケプラーの法則,力学｜Chapter 9｜9-2 万有引力の法則,力学｜Chapter 9｜9-3 万有引力による位置エネルギー,力学｜Chapter 10｜10-1 単振動とは？,力学｜Chapter 10｜10-2 単振動の変位・速度・加速度,力学｜Chapter 10｜10-3 単振動の運動方程式,力学｜Chapter 10｜10-4 単振動の力学的エネルギー保存則,力学｜Chapter 10｜10-5 振り子の単振動（単振り子）,波動｜Chapter 11｜11-1 波のイメージ,波動｜Chapter 11｜11-2 x-tグラフ,波動｜Chapter 11｜11-3 y-tグラフ,波動｜Chapter 11｜11-4 振動数と周期,波動｜Chapter 11｜11-5 波長と波の速さと振動数,波動｜Chapter 11｜11-6 横波と縦波,波動｜Chapter 11｜11-7 波の式,波動｜Chapter 12｜12-1 重ね合わせの原理,波動｜Chapter 12｜12-2 自由端反射と固定端反射,波動｜Chapter 12｜12-3 定在波,波動｜Chapter 12｜12-4 弦にできる定在波,波動｜Chapter 12｜12-5 気柱にできる定在波,波動｜Chapter 12｜12-6 うなり,波動｜Chapter 13｜13-1 ドップラー効果とは？,波動｜Chapter 13｜13-2 音源が動くドップラー効果,波動｜Chapter 13｜13-3 観測者が動くドップラー効果,波動｜Chapter 13｜13-4 斜め方向のドップラー効果,波動｜Chapter 13｜13-5 風が吹いているときのドップラー効果,波動｜Chapter 14｜14-1 レンズとは？,波動｜Chapter 14｜14-2 凸レンズ,波動｜Chapter 14｜14-3 凹レンズ,波動｜Chapter 14｜14-4 レンズの公式,波動｜Chapter 15｜15-1 ホイヘンスの原理,波動｜Chapter 15｜15-2 反射の法則,波動｜Chapter 15｜15-3 屈折の法則,波動｜Chapter 15｜15-4 全反射,波動｜Chapter 15｜15-5 光の分散,波動｜Chapter 16｜16-1 干渉とは？,波動｜Chapter 16｜16-2 干渉条件,波動｜Chapter 16｜16-3 ヤングの実験,波動｜Chapter 16｜16-4 回折格子,波動｜Chapter 16｜16-5 光に関する干渉,波動｜Chapter 16｜16-6 薄膜による干渉,波動｜Chapter 16｜16-7 ニュートンリング,波動｜Chapter 16｜16-8 くさび形の干渉,総合演習|}"
+    ],
+    "description": "物理のCOREを選択（数学と同じショートカットに対応）"
+  },
+  "物理学習記録｜任意項目": {
+    "scope": "markdown",
+    "prefix": "physicsdetails",
+    "body": [
+      "教材: ${1}",
+      "範囲: ${2}",
+      "問題数: ${3}",
+      "用紙: ${4}",
+      "苦戦度: ${5}",
+      "喜び度: ${6}"
+    ],
+    "description": "必要な項目だけ追加"
+  }
+}

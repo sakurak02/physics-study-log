@@ -2,6 +2,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import MarkdownIt from 'markdown-it';
 import katex from 'katex';
+import { loadLogs } from './load-logs.cjs';
+import { resolveCategory, logSections, buildLogPages } from './study-log.mjs';
 import { fields, chapters, pad } from '../data/curriculum.mjs';
 
 const root = path.resolve(import.meta.dirname, '..');
@@ -110,7 +112,7 @@ export async function readUnit(directory) {
 const cores = chapters.flatMap(chapter => chapter.cores.map(core => ({ ...core, chapter, units: [] })));
 const cloud = '<svg viewBox="0 0 64 44" fill="none" aria-hidden="true"><path d="M17 36C1 37 2 15 17 16C16 0 43 0 45 16C62 12 67 36 49 36Z" stroke="currentColor" stroke-width="3"/></svg>';
 const statusMarkup = value => `<span class="status ${value === '学習済み' ? 'complete' : ''}">${value}</span>`;
-export const coreStatus = core => core.completed === true ? '学習済み' : core.units.length > 0 ? '学習中' : '未学習';
+export const coreStatus = core => core.completed === true ? '学習済み' : (core.units.length > 0 || core.logs?.length > 0) ? '学習中' : '未学習';
 const coreStatusMarkup = core => `<span class="core-statuses">${statusMarkup(coreStatus(core))}${core.publicProblems === 'none' ? '<span class="problem-status">公開用オリジナル問題なし</span>' : ''}</span>`;
 const isCoreComplete = core => core.completed === true;
 
@@ -138,12 +140,21 @@ async function build() {
     for (const unit of core.units) unit.content = await readUnit(unit.directory);
   }
 
+  const logs = loadLogs(path.join(root, 'logs'));
+  for (const core of cores) core.logs = [];
+  for (const log of logs) for (const assignment of log.categories) {
+    let core;
+    try { core = resolveCategory(assignment.category, cores); }
+    catch (error) { throw new Error(`${path.join(log.sourceDir, `${log.dateKey}.md`)}: ${error.message}`, { cause: error }); }
+    if (core) core.logs.push({ log, assignment });
+  }
+
   function layout(url, title, body, social = null) {
     const base = '../'.repeat(url.split('/').filter(Boolean).length) || './';
     const rendered = body.replaceAll('href="@/', `href="${base}`).replaceAll('src="@/', `src="${base}`);
-    const documentTitle = `${title}｜クーモと学ぶ`;
+    const documentTitle = `${title}｜物理学習記録`;
     const socialMeta = social ? `<meta property="og:title" content="${esc(documentTitle)}"><meta property="og:description" content="${esc(social.description)}"><meta property="og:type" content="article"><meta property="og:url" content="${siteUrl}${url}">${social.image ? `<meta property="og:image" content="${social.image}">` : ''}<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(documentTitle)}"><meta name="twitter:description" content="${esc(social.description)}">${social.image ? `<meta name="twitter:image" content="${social.image}">` : ''}` : '';
-    return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(documentTitle)}</title><meta name="description" content="64歳主婦・物理未選択からの学習記録。クーモと一緒に、高校物理を体系順に学びます。">${socialMeta}<script async src="https://www.googletagmanager.com/gtag/js?id=G-JQXS3747F9"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-JQXS3747F9');</script><link rel="icon" href="${base}assets/cloud.svg" type="image/svg+xml"><link rel="stylesheet" href="${base}assets/style.css"><link rel="stylesheet" href="${base}assets/katex/katex.min.css"></head><body id="top"><a class="skip" href="#main">本文へ</a><header><a class="brand" href="https://sakurak02.github.io/some-clouds/">${cloud}<span>some clouds<small>学びながら、世界を少しずつ。</small></span></a>${url === '' ? '' : `<nav aria-label="メイン"><a href="${base}">物理学習ログ</a><a href="${base}mechanics/">力学</a><a href="${base}waves/">波動</a></nav>`}</header><main id="main">${rendered}</main><footer><span>© some clouds</span><a href="#top">↑ Top</a></footer></body></html>`;
+    return `<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(documentTitle)}</title><meta name="description" content="64歳から物理を学んでいます。">${socialMeta}<script async src="https://www.googletagmanager.com/gtag/js?id=G-JQXS3747F9"></script><script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments)}gtag('js',new Date());gtag('config','G-JQXS3747F9');</script><link rel="icon" href="${base}assets/cloud.svg" type="image/svg+xml"><link rel="stylesheet" href="${base}assets/style.css"><link rel="stylesheet" href="${base}assets/katex/katex.min.css"></head><body id="top"><a class="skip" href="#main">本文へ</a><header><a class="brand" href="https://sakurak02.github.io/some-clouds/">${cloud}<span>some clouds<small>学びながら、世界を少しずつ。</small></span></a>${url === '' ? '' : `<nav aria-label="メイン"><a href="${base}">物理学習記録</a>${fields.map(field => `<a href="${base}${field.slug}/">${field.name}</a>`).join('')}</nav>`}</header><main id="main">${rendered}</main><footer><span>© some clouds</span><a href="#top">↑ Top</a></footer></body></html>`;
   }
 
   async function page(url, title, body, social = null) {
@@ -152,20 +163,14 @@ async function build() {
     await fs.writeFile(path.join(directory, 'index.html'), layout(url, title, body, social));
   }
 
-  const crumb = parts => `<nav class="breadcrumbs" aria-label="パンくず"><a href="@/">物理学習ログ</a>${parts.map(([name, url]) => ` <span>/</span> ${url ? `<a href="@/${url}">${esc(name)}</a>` : `<span aria-current="page">${esc(name)}</span>`}`).join('')}</nav>`;
+  const crumb = parts => `<nav class="breadcrumbs" aria-label="パンくず"><a href="@/">物理学習記録</a>${parts.map(([name, url]) => ` <span>/</span> ${url ? `<a href="@/${url}">${esc(name)}</a>` : `<span aria-current="page">${esc(name)}</span>`}`).join('')}</nav>`;
   const progress = field => {
     const list = cores.filter(core => core.chapter.field.slug === field.slug);
     return `${list.filter(isCoreComplete).length} / ${list.length}`;
   };
   const allUnits = cores.flatMap(core => core.units.map(unit => ({ ...unit, core })));
-  const currentUnit = allUnits.find(unit => unit.content.status === '学習中') || [...allUnits].reverse().find(unit => unit.content.status === '学習済み');
-  const firstCore = cores[0];
-  const currentUrl = currentUnit?.url || firstCore.url;
-  const currentText = currentUnit
-    ? `Chapter ${currentUnit.core.chapter.number}｜${currentUnit.core.chapter.name}<br>${currentUnit.core.name}<br>UNIT ${pad(currentUnit.number)}`
-    : `Chapter ${firstCore.chapter.number}｜${firstCore.chapter.name}<br>${firstCore.name}`;
-
-  await page('', '物理学習ログ', `<section class="hero"><div class="hero-title"><p class="eyebrow">PHYSICS STUDY LOG</p><h1><span class="title-kumo">クーモ</span>と学ぶ<span class="title-separator">｜</span><span class="title-log">物理学習ログ</span></h1></div><div class="hero-content"><div class="hero-description"><p><span class="hero-line">野村泰紀先生に憧れて、物理を勉強し始めました。</span><span class="hero-line">世の中の仕組みを理解したい。</span><span class="hero-line">まずは、高校物理から。</span><span class="hero-line">64歳主婦・物理未選択からの学習記録。</span></p></div><div class="hero-kumo"><img src="@/assets/kumo-teacher.png" alt="" width="1280" height="1280"><p>some clouds からちぎれてきたクーモです。<br>わたしといっしょに、まなびましょう！</p></div></div></section><section class="fields" aria-label="2つの学習分野">${fields.map(field => `<a class="field" href="@/${field.slug}/"><h2>${field.name}</h2><span class="english">${field.en}</span><div class="short-line"></div><p>${field.description}</p><div class="field-bottom"><span>${progress(field)} CORE</span><span aria-hidden="true">→</span></div></a>`).join('')}</section><section class="current" aria-label="現在地"><div class="current-label">CURRENT<small>現在地</small></div><img src="@/assets/kumo-reading.png" alt="" width="1280" height="1280"><a class="current-content" href="@/${currentUrl}">${currentText}</a></section><section class="about" aria-label="このサイトについて"><details><summary>${cloud}クーモって？</summary><p>some clouds から、ひとつ雲がちぎれてやってきました。中身はChatGPT。数学や物理の問題を出したり、一緒に考えたりする家庭教師です。</p><img class="about-kumo" src="@/assets/kumo-teacher.png" alt="指し棒を持つクーモ" width="1280" height="1280"></details><details><summary><span aria-hidden="true">▤</span>学習の方針</summary><p>ChatGPTを家庭教師にして学んでいます。まずは高校物理を、分野・Chapter・COREの順に少しずつ学んでいきます。</p></details><details><summary><span aria-hidden="true">✎</span>更新について</summary><p>市販教材で学習したあと、ChatGPTが作成したオリジナル問題をUNITとして記録しています。市販教材の問題文・答案は公開していません。</p></details></section>`);
+  const logUrls = await buildLogPages({ logs, page, md, esc, root, out, cores });
+  await page('', 'Physics Study Log', `<section class="log-hero"><div><p class="eyebrow">Physics Study Log</p><h1>物理学習記録</h1><p>64歳から物理を学んでいます。</p></div><img src="@/assets/kumo-teacher.png" alt="学びの案内役クーモ" width="1280" height="1280"></section>${logSections(logs, cores, allUnits, esc)}<section id="fields"><h2>分野別学習記録</h2><div class="fields" aria-label="${fields.length}つの学習分野">${fields.map(field => `<a class="field" href="@/${field.slug}/"><h3>${esc(field.name)}</h3><span class="english">${esc(field.en)}</span><p>${esc(field.description)}</p><span class="progress">${progress(field)} CORE 学習済み</span></a>`).join('')}</div>${fields.map(field => `<details class="field-index"><summary>${esc(field.name)}の目次</summary>${chapters.filter(ch => ch.field.slug === field.slug).map(ch => `<section><h3><a href="@/${ch.url}">Chapter ${ch.number} ${esc(ch.name)}</a></h3><ul>${cores.filter(c => c.chapter.url === ch.url).map(c => `<li><a href="@/${c.url}">${esc(c.name)}</a> <small>${coreStatus(c)}・記録 ${c.logs.length}件・教材 ${c.units.length}件</small></li>`).join('')}</ul></section>`).join('')}</details>`).join('')}</section><aside class="log-about"><img src="@/assets/kumo-reading.png" alt="本を読むクーモ" width="1280" height="1280"><p>学習ノートの写真と短いコメントを、日々少しずつ残しています。<br>クーモと一緒に、今日も学んでいきます。</p></aside>`);
 
   const coreRows = list => `<ul class="core-list">${list.map(core => `<li><a href="@/${core.url}"><span class="core-number">CORE ${pad(core.number)}</span><span>${esc(core.name)}</span>${statusMarkup(coreStatus(core))}<span aria-hidden="true">→</span></a></li>`).join('')}</ul>`;
   const unitRows = core => core.units.length
@@ -184,23 +189,23 @@ async function build() {
   for (const [index, core] of cores.entries()) {
     const chapter = core.chapter;
     const problemSection = core.publicProblems === 'none' ? '' : `<section class="chapter-block"><h2>公開用オリジナル問題</h2>${unitRows(core)}</section>`;
-    await page(core.url, core.name, `${crumb([[chapter.field.name, `${chapter.field.slug}/`], [`Chapter ${chapter.number}`, chapter.url], [core.name]])}<div class="page-heading"><p class="eyebrow">Chapter ${chapter.number}｜${chapter.name}</p><h1><small>CORE ${pad(core.number)}</small>${esc(core.name)}</h1>${coreStatusMarkup(core)}</div>${problemSection}<nav class="next-prev" aria-label="前後のCORE">${index > 0 ? `<a href="@/${cores[index - 1].url}">← ${esc(cores[index - 1].name)}</a>` : '<span></span>'}${index < cores.length - 1 ? `<a href="@/${cores[index + 1].url}">${esc(cores[index + 1].name)} →</a>` : ''}</nav>`);
+    await page(core.url, core.name, `${crumb([[chapter.field.name, `${chapter.field.slug}/`], [`Chapter ${chapter.number}`, chapter.url], [core.name]])}<div class="page-heading"><p class="eyebrow">Chapter ${chapter.number}｜${chapter.name}</p><h1><small>CORE ${pad(core.number)}</small>${esc(core.name)}</h1>${coreStatusMarkup(core)}</div><section class="chapter-block"><h2>学習記録</h2>${core.logs.length ? `<ul class="log-list">${[...core.logs].reverse().map(({log, assignment}) => `<li><a href="@/daily/${log.dateKey}/${log.categories.length > 1 ? `category-${log.categories.indexOf(assignment) + 1}/` : ''}">${log.date} · 写真 ${assignment.images.length}枚</a></li>`).join('')}</ul>` : '<p class="empty">学習記録はこれから。</p>'}</section>${problemSection}<nav class="next-prev" aria-label="前後のCORE">${index > 0 ? `<a href="@/${cores[index - 1].url}">← ${esc(cores[index - 1].name)}</a>` : '<span></span>'}${index < cores.length - 1 ? `<a href="@/${cores[index + 1].url}">${esc(cores[index + 1].name)} →</a>` : ''}</nav>`);
 
     for (const [unitIndex, unit] of core.units.entries()) {
       const destination = path.join(out, unit.url, 'log');
       await fs.mkdir(destination, { recursive: true });
       for (const image of unit.content.images) await fs.copyFile(path.join(unit.directory, 'log', image), path.join(destination, image));
       const socialImage = unit.content.images.includes('log-01.webp') ? `${siteUrl}${unit.url}log/log-01.webp` : '';
-      const description = `${core.name} UNIT ${pad(unit.number)} — 64歳主婦・物理未選択からの物理学習記録。`;
+      const description = `${core.name} UNIT ${pad(unit.number)} — 64歳から物理を学んでいます。`;
       await page(unit.url, `${core.name}｜UNIT ${pad(unit.number)}`, `${crumb([[chapter.field.name, `${chapter.field.slug}/`], [`Chapter ${chapter.number}`, chapter.url], [core.name, core.url], [`UNIT ${pad(unit.number)}`]])}<div class="page-heading"><p class="eyebrow">${esc(core.name)}</p><h1><small>UNIT ${pad(unit.number)}</small>オリジナル問題 ${pad(unit.number)}</h1>${statusMarkup(unit.content.status)}</div>${renderUnitArticle(core, unit, unit.content)}<nav class="next-prev" aria-label="前後のUNIT">${unitIndex > 0 ? `<a href="@/${core.units[unitIndex - 1].url}">← UNIT ${pad(core.units[unitIndex - 1].number)}</a>` : '<span></span>'}${unitIndex < core.units.length - 1 ? `<a href="@/${core.units[unitIndex + 1].url}">UNIT ${pad(core.units[unitIndex + 1].number)} →</a>` : ''}</nav>`, { description, image: socialImage });
     }
   }
 
-  const sitemapPaths = ['', ...fields.map(field => `${field.slug}/`), ...chapters.map(chapter => chapter.url), ...cores.map(core => core.url), ...allUnits.map(unit => unit.url)];
+  const sitemapPaths = ['', ...fields.map(field => `${field.slug}/`), ...chapters.map(chapter => chapter.url), ...cores.map(core => core.url), ...allUnits.map(unit => unit.url), ...logUrls];
   const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${sitemapPaths.map(url => `  <url><loc>${siteUrl}${url}</loc></url>`).join('\n')}\n</urlset>\n`;
   await fs.writeFile(path.join(out, 'sitemap.xml'), sitemap);
   await fs.writeFile(path.join(out, '.nojekyll'), '');
   console.log(`Built ${fields.length} fields, ${chapters.length} chapters, ${cores.length} CORE pages, and ${allUnits.length} UNIT pages.`);
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === path.join(import.meta.dirname, 'build.mjs')) await build();
+if (process.argv[1] && await fs.realpath(process.argv[1]) === path.join(import.meta.dirname, 'build.mjs')) await build();

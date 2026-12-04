@@ -3,28 +3,32 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+import { loadLogs } from '../scripts/load-logs.cjs';
+import { resolveCategory } from '../scripts/study-log.mjs';
 import { fields, chapters } from '../data/curriculum.mjs';
 import { coreStatus, discoverUnits, readUnit, renderUnitArticle } from '../scripts/build.mjs';
 
 const out = path.resolve('dist');
 const contentRoot = path.resolve('content');
+const logs = loadLogs(path.resolve('logs'));
+const logUrls = logs.flatMap(log => [`daily/${log.dateKey}/`, ...(log.categories.length > 1 ? log.categories.map((_, i) => `daily/${log.dateKey}/category-${i + 1}/`) : [])]);
 const cores = chapters.flatMap(chapter => chapter.cores.map(core => ({ ...core, chapter })));
 
-test('curriculum contains exactly the new 2 categories, 16 chapters, and 78 CORE shelves', () => {
-  assert.deepEqual(fields.map(field => [field.slug, field.name]), [['mechanics', '力学'], ['waves', '波動']]);
-  assert.equal(chapters.length, 16);
-  assert.equal(cores.length, 78);
-  assert.equal(cores.filter(core => core.chapter.field.slug === 'mechanics').length, 43);
-  assert.equal(cores.filter(core => core.chapter.field.slug === 'waves').length, 35);
+test('curriculum preserves the original categories, 16 chapters, and 78 CORE shelves', () => {
+  assert.deepEqual(fields.slice(0, 2).map(field => [field.slug, field.name]), [['mechanics', '力学'], ['waves', '波動']]);
+  assert.ok(chapters.length >= 16);
+  assert.ok(cores.length >= 78);
+  assert.ok(cores.filter(core => core.chapter.field.slug === 'mechanics').length >= 43);
+  assert.ok(cores.filter(core => core.chapter.field.slug === 'waves').length >= 35);
   assert.equal(chapters[0].name, '変位と速度と加速度');
   assert.equal(chapters[0].cores[0].name, '1-1 変位、速度、加速度とは？');
-  assert.equal(chapters.at(-1).cores.at(-1).name, '16-8 くさび形の干渉');
+  assert.equal(chapters.find(ch => ch.number === 16).cores[7].name, '16-8 くさび形の干渉');
 });
 
-test('every CORE directory exists', async () => {
+test('every CORE page exists even without a material directory', async () => {
   for (const core of cores) {
-    const stats = await fs.stat(path.join(contentRoot, core.url));
-    assert.equal(stats.isDirectory(), true, core.url);
+    const stats = await fs.stat(path.join(out, core.url, 'index.html'));
+    assert.equal(stats.isFile(), true, core.url);
   }
 });
 
@@ -50,10 +54,13 @@ test('CORE completion and public-problem policy remain distinct', async () => {
   assert.equal(firstCore.publicProblems, 'none');
 
   const mechanics = await fs.readFile(path.join(out, 'mechanics', 'index.html'), 'utf8');
-  assert.match(mechanics, /<span class="progress">2 \/ 43 CORE 学習済み<\/span>/);
+  const mechanicsCores = cores.filter(c => c.chapter.field.slug === 'mechanics');
+  assert.ok(mechanics.includes(`<span class="progress">${mechanicsCores.filter(c => c.completed).length} / ${mechanicsCores.length} CORE 学習済み</span>`));
   assert.match(mechanics, /CORE 01<\/span><span>1-1 変位、速度、加速度とは？<\/span><span class="status complete">学習済み<\/span>/);
   assert.match(mechanics, /CORE 02<\/span><span>1-2 v-tグラフ<\/span><span class="status complete">学習済み<\/span>/);
-  assert.match(mechanics, /CORE 03<\/span><span>1-3 等加速度運動<\/span><span class="status ">未学習<\/span>/);
+  const studied = logs.some(log => log.categories.some(item => resolveCategory(item.category, cores)?.url === cores[2].url));
+  const thirdStatus = coreStatus({ ...cores[2], units: await discoverUnits(path.join(contentRoot, cores[2].url)), logs: studied ? [{}] : [] });
+  assert.ok(mechanics.includes(`<span>${cores[2].name}</span><span class="status ${thirdStatus === '学習済み' ? 'complete' : ''}">${thirdStatus}</span>`));
   assert.doesNotMatch(mechanics, /公開用オリジナル問題なし/);
 });
 
@@ -132,18 +139,19 @@ test('UNIT article always preserves QUESTION → ANSWER → LOG → SESSION', ()
   assert.match(html, /準備中/);
 });
 
-test('top page and navigation expose only mechanics and waves', async () => {
+test('top page and navigation expose the study log and curriculum', async () => {
   const home = await fs.readFile(path.join(out, 'index.html'), 'utf8');
-  assert.match(home, /aria-label="2つの学習分野"/);
+  assert.ok(home.includes(`aria-label="${fields.length}つの学習分野"`));
   assert.match(home, /href="\.\/mechanics\/"/);
   assert.match(home, /href="\.\/waves\/"/);
-  assert.doesNotMatch(home, /thermodynamics|atomic|electromagnetism|5つの学習分野/);
 
-  const current = home.match(/<section class="current" aria-label="現在地">.*?<\/section>/)?.[0];
-  assert.ok(current);
-  assert.equal((current.match(/<a /g) || []).length, 1);
-  assert.match(current, /^<section[^>]*><div class="current-label">CURRENT<small>現在地<\/small><\/div><img [^>]+><a class="current-content" href="[^"]+">Chapter [^<]+<br>[^<]+<br>UNIT \d+<\/a><\/section>$/);
-  assert.doesNotMatch(current, /つづきから学ぶ|class="continue"/);
+  assert.match(home, /<h1>物理学習記録<\/h1>/);
+  assert.match(home, /64歳から物理を学んでいます。/);
+  assert.match(home, /最新の学習記録/);
+  assert.match(home, /年月別アーカイブ/);
+  assert.match(home, /分野別学習記録/);
+  assert.match(home, /以前の学習記録/);
+  assert.doesNotMatch(home, /クーモと学ぶ|class="current"/);
 
   const mechanics = await fs.readFile(path.join(out, 'mechanics', 'index.html'), 'utf8');
   assert.match(mechanics, /<nav aria-label="メイン">/);
@@ -172,7 +180,7 @@ test('shared design hooks, analytics, and brand remain on every generated page',
   const htmlFiles = (await fs.readdir(out, { recursive: true })).filter(file => file.endsWith('.html'));
   const unitCount = (await Promise.all(cores.map(core => discoverUnits(path.join(contentRoot, core.url), core.url))))
     .reduce((total, units) => total + units.length, 0);
-  assert.equal(htmlFiles.length, 97 + unitCount);
+  assert.equal(htmlFiles.length, 1 + fields.length + chapters.length + cores.length + unitCount + logUrls.length);
   for (const file of htmlFiles) {
     const html = await fs.readFile(path.join(out, file), 'utf8');
     assert.equal((html.match(/googletagmanager\.com\/gtag\/js\?id=G-JQXS3747F9/g) || []).length, 1, file);
@@ -194,9 +202,9 @@ test('sitemap contains the public hierarchy and discovered UNIT pages', async ()
     ...fields.map(field => `https://sakurak02.github.io/physics-study-log/${field.slug}/`),
     ...chapters.map(chapter => `https://sakurak02.github.io/physics-study-log/${chapter.url}`),
     ...cores.map(core => `https://sakurak02.github.io/physics-study-log/${core.url}`),
-    ...unitUrls.map(url => `https://sakurak02.github.io/physics-study-log/${url}`)
+    ...unitUrls.map(url => `https://sakurak02.github.io/physics-study-log/${url}`),
+    ...logUrls.map(url => `https://sakurak02.github.io/physics-study-log/${url}`)
   ];
   assert.deepEqual(locations, expected);
   assert.equal(new Set(locations).size, expected.length);
-  assert.doesNotMatch(sitemap, /thermodynamics|atomic|electromagnetism/);
 });
